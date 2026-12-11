@@ -1,26 +1,225 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* ===== Color Palette — Light ===== */
+  --color-light-brand: #0d4b3b;
+  --color-light-on-brand: #ffffff;
+  --color-light-green: #103f35;
+  --color-light-on-green: #ffffff;
+  --color-light-accent: #247a67;
+  --color-light-on-accent: #ffffff;
+  --color-light-accent-soft: #e7f2eb;
+  --color-light-on-accent-soft: #103f35;
+  --color-light-gold: #c99524;
+  --color-light-on-gold: #353535;
+  --color-light-gold-soft: #fff4d8;
+  --color-light-on-gold-soft: #5c4308;
+  --color-light-cream: #f5f5ef;
+  --color-light-on-cream: #17352d;
+  --color-light-surface: #ffffff;
+  --color-light-on-surface: #17352d;
+  --color-light-surface-subtle: #f0f4ef;
+  --color-light-on-surface-subtle: #17352d;
+  --color-light-ink: #17352d;
+  --color-light-muted: #52645b;
+  --color-light-line: #dae3da;
+  --color-light-success: #2f7d5c;
+  --color-light-on-success: #ffffff;
+  --color-light-success-bg: #e2efe5;
+  --color-light-on-success-bg: #17352d;
+  --color-light-warning: #8b6713;
+  --color-light-on-warning: #ffffff;
+  --color-light-warning-bg: #fff2cf;
+  --color-light-on-warning-bg: #5c4308;
+  --color-light-danger: #b42318;
+  --color-light-on-danger: #ffffff;
+  --color-light-danger-bg: #fde9e7;
+  --color-light-on-danger-bg: #7a160e;
+  --color-light-info: #27617a;
+  --color-light-on-info: #ffffff;
+  --color-light-info-bg: #e5f0f4;
+  --color-light-on-info-bg: #163d4d;
+  --color-light-focus: #75b99d;
+
+  /* ===== Color Palette — Dark ===== */
+  --color-dark-brand: #10231e;
+  --color-dark-on-brand: #f1f6f2;
+  --color-dark-green: #8bd5b5;
+  --color-dark-on-green: #0d1715;
+  --color-dark-accent: #8bd5b5;
+  --color-dark-on-accent: #0d1715;
+  --color-dark-accent-soft: #294d3e;
+  --color-dark-on-accent-soft: #f1f6f2;
+  --color-dark-gold: #e5bd55;
+  --color-dark-on-gold: #172722;
+  --color-dark-gold-soft: #3c321c;
+  --color-dark-on-gold-soft: #f0cb6b;
+  --color-dark-cream: #0d1715;
+  --color-dark-on-cream: #f1f6f2;
+  --color-dark-surface: #172722;
+  --color-dark-on-surface: #f1f6f2;
+  --color-dark-surface-subtle: #22382f;
+  --color-dark-on-surface-subtle: #f1f6f2;
+  --color-dark-ink: #f1f6f2;
+  --color-dark-muted: #bdcec4;
+  --color-dark-line: #365348;
+  --color-dark-success: #83d2a7;
+  --color-dark-on-success: #0d1715;
+  --color-dark-success-bg: #1e3b30;
+  --color-dark-on-success-bg: #f1f6f2;
+  --color-dark-warning: #f0cb6b;
+  --color-dark-on-warning: #172722;
+  --color-dark-warning-bg: #3c321c;
+  --color-dark-on-warning-bg: #f1f6f2;
+  --color-dark-danger: #ff9d91;
+  --color-dark-on-danger: #172722;
+  --color-dark-danger-bg: #472723;
+  --color-dark-on-danger-bg: #f1f6f2;
+  --color-dark-info: #8bc9e2;
+  --color-dark-on-info: #0d1715;
+  --color-dark-info-bg: #1c3641;
+  --color-dark-on-info-bg: #f1f6f2;
+  --color-dark-focus: #9bdcbc;
+
+  /* ===== Spacing Tokens ===== */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+
+  /* ===== Border Radius (DEFAULT = 14px) ===== */
+  --radius: 14px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* ===== Font Families ===== */
+  --font-display: var(--font-alata), 'Alata', sans-serif;
+  --font-headline: var(--font-alata), 'Alata', sans-serif;
+  --font-title: var(--font-instrument-sans), 'Instrument Sans', sans-serif;
+  --font-body: var(--font-instrument-sans), 'Instrument Sans', sans-serif;
+  --font-label: var(--font-instrument-sans), 'Instrument Sans', sans-serif;
+  --font-mono: var(--font-spline-sans-mono), 'Spline Sans Mono', monospace;
+
+  /* ===== Typography scale ===== */
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 44px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 400;
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 36px;
+  --text-display-lg-mobile--letter-spacing: -0.25px;
+  --text-display-lg-mobile--font-weight: 400;
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-lg--letter-spacing: -0.2px;
+  --text-headline-lg--font-weight: 400;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--letter-spacing: 0px;
+  --text-headline-md--font-weight: 400;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--letter-spacing: 0px;
+  --text-title-md--font-weight: 600;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
+  --text-body-sm--letter-spacing: 0px;
+  --text-body-sm--font-weight: 400;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0px;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.2px;
+  --text-label-sm--font-weight: 600;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--letter-spacing: 0px;
+  --text-mono-sm--font-weight: 500;
+
+  /* ===== Motion ===== */
+  --ease-state-change: ease-out;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Tailwind v4 removeu o `rounded` sem sufixo: DEFAULT do design = 14px */
+@utility rounded {
+  border-radius: var(--radius);
+}
+
+@utility rounded-sm {
+  border-radius: var(--radius-sm);
+}
+
+@utility duration-state-change {
+  transition-duration: 180ms;
+}
+
+@utility ease-state-change {
+  transition-timing-function: ease-out;
+}
+
+/* ===== Material Symbols ===== */
+@layer components {
+  .material-symbols-outlined {
+    font-family: 'Material Symbols Outlined';
+    font-weight: normal;
+    font-style: normal;
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+    font-feature-settings: 'liga';
+    font-variation-settings: 'FILL' 0;
   }
 }
 
+/* ===== Dark mode via class strategy ===== */
+.dark {
+  color-scheme: dark;
+}
+
+/* ===== Body defaults ===== */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--color-light-cream);
+  color: var(--color-light-ink);
+}
+.dark body {
+  background-color: var(--color-dark-cream);
+  color: var(--color-dark-ink);
+}
+
+/* ===== Selection ===== */
+::selection {
+  background: var(--color-light-accent-soft);
+  color: var(--color-light-on-accent-soft);
+}
+.dark ::selection {
+  background: var(--color-dark-accent-soft);
+  color: var(--color-dark-on-accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

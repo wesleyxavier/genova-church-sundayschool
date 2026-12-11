@@ -1,0 +1,205 @@
+"use client";
+
+import { Suspense, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { getRoomDetail, initials, NEXT_CLASS } from "@/app/lib/mock-data";
+
+const secondaryBtn =
+  "inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-light-surface dark:bg-dark-surface text-light-ink dark:text-dark-ink border border-light-line dark:border-dark-line hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-focus dark:focus-visible:ring-dark-focus transition-colors duration-state-change ease-state-change";
+
+function RoomContent() {
+  const params = useParams<{ id: string }>();
+  const detail = getRoomDetail(params.id);
+  const [printed, setPrinted] = useState(false);
+
+  if (!detail) {
+    return (
+      <div className="py-2xl text-center flex flex-col items-center gap-md">
+        <h1 className="font-display text-headline-lg text-light-ink dark:text-dark-ink">Sala não encontrada</h1>
+        <p className="font-body text-body-md text-light-muted dark:text-dark-muted">
+          A sala que você procura não existe ou foi removida.
+        </p>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-sm px-lg py-md rounded bg-light-green dark:bg-dark-green text-light-on-green dark:text-dark-on-green font-label text-label-lg"
+        >
+          Voltar para Salas
+        </Link>
+      </div>
+    );
+  }
+
+  const { room, averagePct, history, students } = detail;
+
+  return (
+    <>
+      <div>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-xs font-label text-label-lg text-light-accent dark:text-dark-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-focus dark:focus-visible:ring-dark-focus rounded-sm"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>Voltar para Salas</span>
+        </Link>
+      </div>
+
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-lg">
+        <div className="flex flex-col gap-xs">
+          <div className="flex flex-wrap items-center gap-sm">
+            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-ink dark:text-dark-ink">
+              {room.name}
+            </h1>
+            <span className="font-label text-label-sm px-sm py-xs rounded-full bg-light-info-bg dark:bg-dark-info-bg text-light-on-info-bg dark:text-dark-on-info-bg">
+              Próxima aula: {NEXT_CLASS.short}
+            </span>
+          </div>
+          <p className="font-body text-body-md text-light-muted dark:text-dark-muted">
+            {room.location} · {room.teacher} · {room.enrolled} alunos matriculados
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-md">
+          <button type="button" className={secondaryBtn}>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+            <span className="font-label text-label-lg">Importar CSV</span>
+          </button>
+          <button type="button" className={secondaryBtn}>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+            <span className="font-label text-label-lg">Ver chamadas</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPrinted(true)}
+            className="inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-light-green dark:bg-dark-green text-light-on-green dark:text-dark-on-green hover:bg-light-accent dark:hover:bg-dark-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-focus dark:focus-visible:ring-dark-focus transition-colors duration-state-change ease-state-change"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
+            <span className="font-label text-label-lg">Imprimir lista de chamada</span>
+          </button>
+        </div>
+      </header>
+
+      {printed && (
+        <div
+          role="status"
+          className="rounded p-md bg-light-info-bg dark:bg-dark-info-bg text-light-on-info-bg dark:text-dark-on-info-bg border border-light-line dark:border-dark-line flex items-center gap-sm"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
+          <p className="font-body text-body-sm">
+            Folha de chamada da aula de {NEXT_CLASS.short}/2026 gerada com os {room.enrolled} alunos matriculados.
+          </p>
+        </div>
+      )}
+
+      <section
+        aria-labelledby="chamadas-sala-title"
+        className="bg-light-surface dark:bg-dark-surface border border-light-line dark:border-dark-line rounded p-xl flex flex-col gap-lg"
+      >
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-sm pb-md border-b border-light-line dark:border-dark-line">
+          <div className="flex flex-col gap-xs">
+            <h2 id="chamadas-sala-title" className="font-headline text-headline-md text-light-ink dark:text-dark-ink">
+              Chamadas registradas
+            </h2>
+            <p className="font-body text-body-sm text-light-muted dark:text-dark-muted">
+              Histórico de presença desta sala por domingo
+            </p>
+          </div>
+          <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted tabular-nums">
+            Média: {averagePct}% de presença
+          </span>
+        </header>
+
+        <div className="flex flex-col gap-sm">
+          {history.map((h) => (
+            <div
+              key={h.short}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-md p-md rounded bg-light-cream dark:bg-dark-cream border border-light-line dark:border-dark-line"
+            >
+              <div className="flex items-center gap-md">
+                <div
+                  className={`w-10 h-10 rounded-sm flex flex-col items-center justify-center shrink-0 ${
+                    h.latest
+                      ? "bg-light-accent-soft dark:bg-dark-accent-soft text-light-on-accent-soft dark:text-dark-on-accent-soft"
+                      : "bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-ink dark:text-dark-ink"
+                  }`}
+                >
+                  <span className="font-mono text-mono-sm leading-none tabular-nums">{h.short}</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-title text-title-md text-light-ink dark:text-dark-ink">{h.label}</span>
+                  <span className="font-body text-body-sm text-light-muted dark:text-dark-muted">
+                    {h.teacher} · {h.source}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-md">
+                <span className="font-mono text-mono-sm text-light-ink dark:text-dark-ink tabular-nums">
+                  {h.present} / {h.enrolled} presentes
+                </span>
+                {h.latest ? (
+                  <span className="font-label text-label-sm px-sm py-xs rounded-full bg-light-gold-soft dark:bg-dark-gold-soft text-light-on-gold-soft dark:text-dark-on-gold-soft">
+                    +{h.visitors} {h.visitors === 1 ? "visitante" : "visitantes"}
+                  </span>
+                ) : (
+                  <span className="font-label text-label-sm px-sm py-xs rounded-full bg-light-success-bg dark:bg-dark-success-bg text-light-on-success-bg dark:text-dark-on-success-bg">
+                    Concluída
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="alunos-sala-title"
+        className="bg-light-surface dark:bg-dark-surface border border-light-line dark:border-dark-line rounded p-xl flex flex-col gap-lg"
+      >
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-sm pb-md border-b border-light-line dark:border-dark-line">
+          <div className="flex flex-col gap-xs">
+            <h2 id="alunos-sala-title" className="font-headline text-headline-md text-light-ink dark:text-dark-ink">
+              Alunos na lista de chamada
+            </h2>
+            <p className="font-body text-body-sm text-light-muted dark:text-dark-muted">
+              Ordem alfabética usada na folha impressa para a aula de {NEXT_CLASS.short}
+            </p>
+          </div>
+          <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted tabular-nums">
+            {room.enrolled} matriculados
+          </span>
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md">
+          {students.map((s) => (
+            <div
+              key={s.id}
+              className="flex items-center gap-md p-md rounded bg-light-cream dark:bg-dark-cream border border-light-line dark:border-dark-line"
+            >
+              <div className="w-9 h-9 rounded-full bg-light-accent-soft dark:bg-dark-accent-soft text-light-on-accent-soft dark:text-dark-on-accent-soft flex items-center justify-center shrink-0 font-label text-label-sm">
+                {initials(s.name)}
+              </div>
+              <div className="min-w-0">
+                <p className="font-title text-title-md text-light-ink dark:text-dark-ink truncate">{s.name}</p>
+                <p className="font-mono text-mono-sm text-light-muted dark:text-dark-muted tabular-nums">
+                  {s.attendancePct}% presença
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export default function RoomPage() {
+  return (
+    <Suspense
+      fallback={
+        <p className="py-2xl text-center font-body text-body-md text-light-muted dark:text-dark-muted">Carregando...</p>
+      }
+    >
+      <RoomContent />
+    </Suspense>
+  );
+}

@@ -39,3 +39,29 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Frontend (Angular/React/Vite)
+node_modules/
+dist/
+build/
+.angular/
+.next/
+.vite/
+coverage/
+.pnp
+.pnp.js
+pnpm-debug.log*
+
+# Segredos locais
+.env
+.env.local
+.env.*.local
+.claude/settings.local.json
+.mcp.json
+
+worktrees/
+graphify-out/cache/
+
+# Playwright
+test-results/
+playwright-report/

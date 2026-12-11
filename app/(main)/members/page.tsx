@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
-import Link from "next/link";
+import { AppLink } from "@/app/lib/navigation";
 import { members, Member } from "@/app/lib/mock-data";
 
 const ALL_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -188,13 +188,13 @@ export default function MembersPage() {
 
         {/* Add button — desktop only */}
         <div className="hidden md:block mb-4">
-          <Link
+          <AppLink
             href="/members/new"
             className="inline-flex items-center justify-center gap-2 rounded-md bg-light-gold px-5 py-2.5 text-label-lg font-semibold text-light-green dark:text-dark-green shadow-sm transition-colors hover:opacity-90 active:opacity-80"
           >
             <span className="font-icon text-base">add</span>
             Adicionar Membro
-          </Link>
+          </AppLink>
         </div>
         <div className="flex gap-6">
           {/* Alphabetical index — desktop sidebar */}
@@ -262,7 +262,7 @@ export default function MembersPage() {
                           .map((member) => {
                             const badge = statusBadge(member.status);
                             return (
-                              <Link
+                              <AppLink
                                 key={member.id}
                                 href={`/members/${member.id}`}
                                 className="flex items-center gap-4 rounded-[14px] bg-light-surface dark:bg-dark-surface px-4 py-3 shadow-sm transition-colors hover:shadow-md hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle"
@@ -291,7 +291,7 @@ export default function MembersPage() {
                                 >
                                   {badge.label}
                                 </span>
-                              </Link>
+                              </AppLink>
                             );
                           })}
                       </div>

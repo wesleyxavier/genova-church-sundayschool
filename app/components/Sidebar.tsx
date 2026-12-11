@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { navItems, isNavActive } from "@/app/lib/navigation";
+import { AppLink, navItems, isNavActive, usePathname } from "@/app/lib/navigation";
 import { rooms } from "@/app/lib/mock-data";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
@@ -30,7 +28,7 @@ export default function Sidebar() {
             const active = isNavActive(item, pathname);
             const showBadge = item.href === "/";
             return active ? (
-              <Link
+              <AppLink
                 key={item.href}
                 href={item.href}
                 aria-current="page"
@@ -45,16 +43,16 @@ export default function Sidebar() {
                     {rooms.length}
                   </span>
                 )}
-              </Link>
+              </AppLink>
             ) : (
-              <Link
+              <AppLink
                 key={item.href}
                 href={item.href}
                 className="flex items-center gap-md px-md py-md rounded text-light-muted dark:text-dark-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle hover:text-light-ink dark:hover:text-dark-ink transition-colors duration-state-change ease-state-change"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{item.icon}</span>
                 <span className="font-label text-label-lg">{item.label}</span>
-              </Link>
+              </AppLink>
             );
           })}
         </nav>

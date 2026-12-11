@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { AppLink } from "@/app/lib/navigation";
 import { rooms, summaryStats, groupLabels, NEXT_CLASS, type Room, type RoomGroup } from "@/app/lib/mock-data";
 
 type Filter = "todas" | RoomGroup;
@@ -94,12 +94,12 @@ function RoomCard({ room }: { room: Room }) {
         </div>
       </div>
       <footer className="flex items-center gap-sm">
-        <Link
+        <AppLink
           href={`/rooms/${room.id}`}
           className="w-full inline-flex items-center justify-center gap-xs px-md py-sm rounded bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-ink dark:text-dark-ink hover:bg-light-accent-soft dark:hover:bg-dark-accent-soft font-label text-label-sm transition-colors duration-state-change ease-state-change"
         >
           Abrir sala
-        </Link>
+        </AppLink>
       </footer>
     </article>
   );

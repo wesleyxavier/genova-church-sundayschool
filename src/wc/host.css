@@ -1,0 +1,20 @@
+/* Estilos do host do Web Component (substituem as regras de body/html do globals.css). */
+:host {
+  display: block;
+  contain: content;
+}
+
+.genova-wc-root {
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--color-light-cream);
+  color: var(--color-light-ink);
+  min-height: 100%;
+}
+
+.genova-wc-root.dark {
+  color-scheme: dark;
+  background-color: var(--color-dark-cream);
+  color: var(--color-dark-ink);
+}

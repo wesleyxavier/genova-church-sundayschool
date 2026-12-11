@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { navItems, isNavActive } from "@/app/lib/navigation";
+import { AppLink, navItems, isNavActive, usePathname } from "@/app/lib/navigation";
 
 export default function MobileNav() {
   const pathname = usePathname();
@@ -15,7 +13,7 @@ export default function MobileNav() {
       {navItems.map((item) => {
         const active = isNavActive(item, pathname);
         return (
-          <Link
+          <AppLink
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
@@ -31,7 +29,7 @@ export default function MobileNav() {
               {item.icon}
             </span>
             <span className="font-label text-label-sm">{item.label}</span>
-          </Link>
+          </AppLink>
         );
       })}
     </nav>

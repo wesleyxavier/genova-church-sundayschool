@@ -1,8 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import { AppLink, useParams } from "@/app/lib/navigation";
 import { getRoomDetail, initials, NEXT_CLASS } from "@/app/lib/mock-data";
 
 const secondaryBtn =
@@ -20,12 +19,12 @@ function RoomContent() {
         <p className="font-body text-body-md text-light-muted dark:text-dark-muted">
           A sala que você procura não existe ou foi removida.
         </p>
-        <Link
+        <AppLink
           href="/"
           className="inline-flex items-center gap-sm px-lg py-md rounded bg-light-green dark:bg-dark-green text-light-on-green dark:text-dark-on-green font-label text-label-lg"
         >
           Voltar para Salas
-        </Link>
+        </AppLink>
       </div>
     );
   }
@@ -35,13 +34,13 @@ function RoomContent() {
   return (
     <>
       <div>
-        <Link
+        <AppLink
           href="/"
           className="inline-flex items-center gap-xs font-label text-label-lg text-light-accent dark:text-dark-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-focus dark:focus-visible:ring-dark-focus rounded-sm"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
           <span>Voltar para Salas</span>
-        </Link>
+        </AppLink>
       </div>
 
       <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-lg">

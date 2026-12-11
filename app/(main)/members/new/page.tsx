@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/lib/navigation";
 import { validateForm, FormErrors } from "@/app/lib/validators";
 import { formatPhone, formatCPF, formatCEP } from "@/app/lib/masks";
 

@@ -29,6 +29,7 @@ export const navItems: NavItem[] = [
   { label: "Chamadas", href: "/chamadas", icon: "fact_check" },
   { label: "Escala", href: "/escala", icon: "calendar_month" },
   { label: "Relatórios", href: "/relatorios", icon: "bar_chart" },
+  { label: "Aluno", href: "/aluno", icon: "school" },
 ];
 
 export function isNavActive(item: NavItem, pathname: string | null): boolean {
@@ -53,6 +54,7 @@ export const ROUTE_PATTERNS = [
   "/chamadas",
   "/escala",
   "/relatorios",
+  "/aluno",
 ] as const;
 
 export type RoutePattern = (typeof ROUTE_PATTERNS)[number];

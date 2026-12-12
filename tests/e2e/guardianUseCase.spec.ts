@@ -55,14 +55,14 @@ test.describe("Visão Responsável Legal (E2E)", () => {
         childCheckins: [],
         exceptions: [],
       };
-      window.localStorage.setItem("sundayschool_domain_state_v1", JSON.stringify(initialState));
+      window.localStorage.setItem("genova.sundayschool.domain.v1", JSON.stringify(initialState));
     });
 
     await page.goto("/responsavel");
 
     await expect(page.getByRole("heading", { name: "Visão Responsável Legal" })).toBeVisible();
     await expect(page.getByText("Infantil — Sementinhas")).toBeVisible();
-    await expect(page.getByText("A Arca de Noé")).toBeVisible();
+    await expect(page.getByText("A Arca de Noé", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Assistir no YouTube" })).toHaveAttribute(
       "href",
       "https://www.youtube.com/watch?v=ebd-infantil-noe"

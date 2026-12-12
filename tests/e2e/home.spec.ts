@@ -56,10 +56,10 @@ test.describe('Tela inicial (Salas)', () => {
     await expect(links.first()).toHaveAttribute('href', '/rooms/1');
   });
 
-  test('sidebar tem 4 itens e alterna tema', async ({ page }) => {
+  test('sidebar tem 6 itens e alterna tema', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Navegação principal' });
-    await expect(nav.getByRole('link')).toHaveCount(4);
+    await expect(nav.getByRole('link')).toHaveCount(6);
     await page.getByRole('button', { name: 'Tema escuro' }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
   });

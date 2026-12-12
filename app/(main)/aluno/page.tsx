@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AppLink } from "../../lib/navigation";
 import {
   calculateStudentAttendanceSummary,
@@ -11,21 +11,22 @@ import {
   type LessonMaterial,
   type SundaySchoolDomainState,
 } from "../../lib/sundayschool-domain";
+import { useHydrated } from "../../lib/use-hydrated";
 
 export default function AlunoPage() {
-  const [domainState, setDomainState] = useState<SundaySchoolDomainState | null>(null);
-  const [selectedYear, setSelectedYear] = useState<number>(2026);
-  const [selectedStudent, setSelectedStudent] = useState<string>("");
-  const [openedMaterial, setOpenedMaterial] = useState<LessonMaterial | null>(null);
+  return useHydrated() ? <AlunoContent /> : null;
+}
 
-  useEffect(() => {
-    const state = loadDomainState();
-    setDomainState(state);
-    const firstRoom = state.rooms.find((r) => r.year === 2026 && r.enrolledStudents.length > 0);
-    if (firstRoom) {
-      setSelectedStudent(firstRoom.enrolledStudents[0]);
-    }
-  }, []);
+function firstEnrolledStudent(state: SundaySchoolDomainState): string {
+  const room = state.rooms.find((r) => r.year === 2026 && r.enrolledStudents.length > 0);
+  return room?.enrolledStudents[0] ?? "";
+}
+
+function AlunoContent() {
+  const [domainState] = useState<SundaySchoolDomainState>(() => loadDomainState());
+  const [selectedYear, setSelectedYear] = useState<number>(2026);
+  const [selectedStudent, setSelectedStudent] = useState<string>(() => firstEnrolledStudent(domainState));
+  const [openedMaterial, setOpenedMaterial] = useState<LessonMaterial | null>(null);
 
   const allStudents = useMemo(() => {
     if (!domainState) return [];

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  createInitialDomainState,
   getGuardianChildOverview,
   loadDomainState,
   recordChildCheckIn,
@@ -10,20 +9,21 @@ import {
   saveDomainState,
   type SundaySchoolDomainState,
 } from "@/app/lib/sundayschool-domain";
+import { useHydrated } from "@/app/lib/use-hydrated";
 
 const DEFAULT_YEAR = 2026;
 const DEFAULT_SUNDAY = "2026-12-14";
 
 export default function GuardianPage() {
-  const [state, setState] = useState<SundaySchoolDomainState>(() => createInitialDomainState());
+  return useHydrated() ? <GuardianContent /> : null;
+}
+
+function GuardianContent() {
+  const [state, setState] = useState<SundaySchoolDomainState>(() => loadDomainState());
   const [guardianName, setGuardianName] = useState("Mariana Oliveira");
   const [childName, setChildName] = useState("Lucas Oliveira");
   const [sundayDate, setSundayDate] = useState(DEFAULT_SUNDAY);
   const [feedback, setFeedback] = useState<string | null>(null);
-
-  useEffect(() => {
-    setState(loadDomainState());
-  }, []);
 
   const overview = useMemo(
     () =>

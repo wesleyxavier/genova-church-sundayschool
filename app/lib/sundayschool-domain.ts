@@ -52,6 +52,26 @@ export interface DomainException {
   description: string;
 }
 
+export type PersonKind = "membro" | "nao_membro";
+
+export interface PersonRecord {
+  id: string;
+  name: string;
+  kind: PersonKind;
+  phone?: string;
+  roomId?: string;
+}
+
+export interface LessonMaterial {
+  id: string;
+  roomId: string;
+  sundayDate: string;
+  title: string;
+  fileName: string;
+  attachedBy: string;
+  attachedAt: string;
+}
+
 export interface SundaySchoolDomainState {
   rooms: DomainRoom[];
   schedules: Record<string, SundayScheduleBlock[]>;
@@ -59,6 +79,8 @@ export interface SundaySchoolDomainState {
   publishedSundays: Record<string, boolean>;
   attendanceRecords: AttendanceRecord[];
   exceptions: DomainException[];
+  people: PersonRecord[];
+  materials: LessonMaterial[];
 }
 
 export const DEFAULT_SUNDAY_SCHEDULE: SundayScheduleBlock[] = [
@@ -77,6 +99,8 @@ export function createInitialDomainState(
     publishedSundays: overrides?.publishedSundays ?? {},
     attendanceRecords: overrides?.attendanceRecords ?? [],
     exceptions: overrides?.exceptions ?? [],
+    people: overrides?.people ?? [],
+    materials: overrides?.materials ?? [],
   };
 }
 
@@ -356,10 +380,245 @@ export function loadDomainState(): SundaySchoolDomainState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createSeededDomainState();
-    return JSON.parse(raw) as SundaySchoolDomainState;
+    const parsed = JSON.parse(raw) as Partial<SundaySchoolDomainState>;
+    return {
+      ...createSeededDomainState(),
+      ...parsed,
+      people: parsed.people ?? [],
+      materials: parsed.materials ?? [],
+    };
   } catch {
     return createSeededDomainState();
   }
+}
+
+export type SwapActorRole = "professor" | "admin";
+
+export interface SwapScheduleInput {
+  assignmentId: string;
+  newPersonName: string;
+  actorRole: SwapActorRole;
+  now?: Date;
+}
+
+export function swapScheduleAssignment(
+  state: SundaySchoolDomainState,
+  input: SwapScheduleInput
+): AssignSlotResult {
+  const assignment = state.assignments.find((a) => a.id === input.assignmentId);
+  if (!assignment) {
+    return { ok: false, error: "Escala não encontrada." };
+  }
+
+  const trimmedNewPerson = input.newPersonName.trim();
+  if (!trimmedNewPerson) {
+    return { ok: false, error: "Informe o nome do professor substituto." };
+  }
+
+  const normalizedNew = trimmedNewPerson.toLowerCase();
+  const conflict = state.assignments.find(
+    (a) =>
+      a.id !== assignment.id &&
+      a.sundayDate === assignment.sundayDate &&
+      a.moment === assignment.moment &&
+      a.personName.trim().toLowerCase() === normalizedNew
+  );
+  if (conflict) {
+    return {
+      ok: false,
+      error: `Conflito: ${trimmedNewPerson} já está escalado(a) em ${assignment.moment} (${conflict.targetName}) neste domingo.`,
+    };
+  }
+
+  const blocks = state.schedules[assignment.sundayDate] ?? DEFAULT_SUNDAY_SCHEDULE;
+  const block = blocks.find((b) => b.moment === assignment.moment);
+  if (block && input.actorRole === "professor") {
+    const startMs = new Date(`${assignment.sundayDate}T${block.startTime}:00`).getTime();
+    const nowMs = (input.now ?? new Date()).getTime();
+    if (startMs - nowMs < 60_000) {
+      return {
+        ok: false,
+        error:
+          "Troca bloqueada: professor só pode trocar até 1 minuto antes do início do momento. Solicite ao administrador.",
+      };
+    }
+  }
+
+  const oldPerson = assignment.personName;
+  const updatedAssignments = state.assignments.map((a) =>
+    a.id === assignment.id ? { ...a, personName: trimmedNewPerson } : a
+  );
+
+  const exception: DomainException = {
+    id: nextId("exc"),
+    sundayDate: assignment.sundayDate,
+    type: "troca",
+    description: `${oldPerson} trocado(a) por ${trimmedNewPerson} em ${assignment.targetName} (${assignment.moment})`,
+  };
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      assignments: updatedAssignments,
+      exceptions: [...state.exceptions, exception],
+    },
+  };
+}
+
+export interface RecordRoomAttendanceInput {
+  sundayDate: string;
+  roomId: string;
+  presentStudents: string[];
+  visitors: number;
+  source?: AttendanceSource;
+}
+
+export function recordRoomAttendance(
+  state: SundaySchoolDomainState,
+  input: RecordRoomAttendanceInput
+): AssignSlotResult {
+  const room = state.rooms.find((r) => r.id === input.roomId);
+  if (!room) {
+    return { ok: false, error: "Sala não encontrada." };
+  }
+
+  const presentCount = input.presentStudents.length;
+  const visitorsCount = Math.max(0, input.visitors);
+
+  const updatedRooms = state.rooms.map((r) =>
+    r.id === room.id
+      ? {
+          ...r,
+          present: presentCount,
+          visitors: visitorsCount,
+        }
+      : r
+  );
+
+  const newRecord: AttendanceRecord = {
+    id: nextId("att"),
+    sundayDate: input.sundayDate,
+    roomId: room.id,
+    roomName: room.name,
+    teacher: room.teacher,
+    present: presentCount,
+    enrolled: room.enrolledStudents.length,
+    visitors: visitorsCount,
+    source: input.source ?? "Chamada pelo celular",
+  };
+
+  const existingIndex = state.attendanceRecords.findIndex(
+    (r) => r.sundayDate === input.sundayDate && r.roomId === room.id
+  );
+  const updatedRecords =
+    existingIndex >= 0
+      ? state.attendanceRecords.map((r, idx) => (idx === existingIndex ? newRecord : r))
+      : [...state.attendanceRecords, newRecord];
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      rooms: updatedRooms,
+      attendanceRecords: updatedRecords,
+    },
+  };
+}
+
+export interface RegisterPersonInput {
+  name: string;
+  kind: PersonKind;
+  phone?: string;
+  roomId?: string;
+}
+
+export type RegisterPersonResult =
+  | { ok: true; state: SundaySchoolDomainState; person: PersonRecord }
+  | { ok: false; error: string };
+
+export function registerPerson(
+  state: SundaySchoolDomainState,
+  input: RegisterPersonInput
+): RegisterPersonResult {
+  const trimmedName = input.name.trim();
+  if (!trimmedName) {
+    return { ok: false, error: "Nome é obrigatório." };
+  }
+
+  const person: PersonRecord = {
+    id: nextId("person"),
+    name: trimmedName,
+    kind: input.kind,
+    phone: input.phone?.trim() || undefined,
+    roomId: input.roomId,
+  };
+
+  let updatedRooms = state.rooms;
+  if (input.roomId) {
+    updatedRooms = state.rooms.map((r) => {
+      if (r.id !== input.roomId) return r;
+      if (input.kind === "membro") {
+        const already = r.enrolledStudents.some(
+          (s) => s.trim().toLowerCase() === trimmedName.toLowerCase()
+        );
+        return already ? r : { ...r, enrolledStudents: [...r.enrolledStudents, trimmedName] };
+      }
+      return { ...r, visitors: r.visitors + 1 };
+    });
+  }
+
+  return {
+    ok: true,
+    person,
+    state: {
+      ...state,
+      people: [...state.people, person],
+      rooms: updatedRooms,
+    },
+  };
+}
+
+export interface AttachLessonMaterialInput {
+  roomId: string;
+  sundayDate: string;
+  title: string;
+  fileName: string;
+  attachedBy: string;
+}
+
+export type AttachLessonMaterialResult =
+  | { ok: true; state: SundaySchoolDomainState; material: LessonMaterial }
+  | { ok: false; error: string };
+
+export function attachLessonMaterial(
+  state: SundaySchoolDomainState,
+  input: AttachLessonMaterialInput
+): AttachLessonMaterialResult {
+  const title = input.title.trim();
+  const fileName = input.fileName.trim();
+  if (!title || !fileName) {
+    return { ok: false, error: "Informe o título e o arquivo do material." };
+  }
+
+  const material: LessonMaterial = {
+    id: nextId("mat"),
+    roomId: input.roomId,
+    sundayDate: input.sundayDate,
+    title,
+    fileName,
+    attachedBy: input.attachedBy.trim(),
+    attachedAt: new Date().toISOString(),
+  };
+
+  return {
+    ok: true,
+    material,
+    state: {
+      ...state,
+      materials: [...state.materials, material],
+    },
+  };
 }
 
 export function saveDomainState(state: SundaySchoolDomainState): void {

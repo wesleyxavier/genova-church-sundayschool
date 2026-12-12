@@ -2,12 +2,19 @@
 
 import { useState } from "react";
 import { AppLink } from "@/app/lib/navigation";
-import { rooms, summaryStats, groupLabels, NEXT_CLASS, type Room, type RoomGroup } from "@/app/lib/mock-data";
+import { summaryStats, groupLabels, NEXT_CLASS, type Room, type RoomGroup } from "@/app/lib/mock-data";
+import {
+  copyRoomsFromPreviousYear,
+  createRoomForYear,
+  loadDomainState,
+  saveDomainState,
+  type SundaySchoolDomainState,
+} from "@/app/lib/sundayschool-domain";
 
 type Filter = "todas" | RoomGroup;
 
 const filters: { key: Filter; label: string }[] = [
-  { key: "todas", label: `Todas as salas (${rooms.length})` },
+  { key: "todas", label: "Todas as salas" },
   { key: "adultos", label: groupLabels.adultos },
   { key: "infantil", label: groupLabels.infantil },
 ];
@@ -106,8 +113,57 @@ function RoomCard({ room }: { room: Room }) {
 }
 
 export default function HomePage() {
+  const [domainState, setDomainState] = useState<SundaySchoolDomainState>(() => loadDomainState());
+  const [selectedYear, setSelectedYear] = useState(2026);
   const [filter, setFilter] = useState<Filter>("todas");
-  const visible = filter === "todas" ? rooms : rooms.filter((r) => r.group === filter);
+  const [showNewRoomForm, setShowNewRoomForm] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newLocation, setNewLocation] = useState("");
+  const [newTeacher, setNewTeacher] = useState("");
+  const [newGroup, setNewGroup] = useState<RoomGroup>("adultos");
+
+  const yearRooms: Room[] = domainState.rooms
+    .filter((r) => r.year === selectedYear)
+    .map((r) => ({
+      id: r.id,
+      location: r.location,
+      name: r.name,
+      group: r.group,
+      teacher: r.teacher,
+      enrolled: r.enrolledStudents.length,
+      present: r.present,
+      visitors: r.visitors,
+      teacherSwap: r.teacherSwap,
+    }));
+
+  const visible = filter === "todas" ? yearRooms : yearRooms.filter((r) => r.group === filter);
+
+  function updateDomain(next: SundaySchoolDomainState) {
+    setDomainState(next);
+    saveDomainState(next);
+  }
+
+  function handleCreateRoom(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newName.trim() || !newLocation.trim() || !newTeacher.trim()) return;
+    const next = createRoomForYear(domainState, {
+      year: selectedYear,
+      name: newName,
+      location: newLocation,
+      group: newGroup,
+      teacher: newTeacher,
+    });
+    updateDomain(next);
+    setNewName("");
+    setNewLocation("");
+    setNewTeacher("");
+    setShowNewRoomForm(false);
+  }
+
+  function handleCopyPreviousYear() {
+    const next = copyRoomsFromPreviousYear(domainState, selectedYear - 1, selectedYear);
+    updateDomain(next);
+  }
 
   return (
     <>
@@ -121,8 +177,25 @@ export default function HomePage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-md">
+          <select
+            aria-label="Ano letivo"
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(Number(e.target.value))}
+            className="px-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-line dark:border-dark-line text-light-ink dark:text-dark-ink font-label text-label-sm"
+          >
+            <option value={2026}>2026</option>
+            <option value={2027}>2027</option>
+          </select>
           <button
             type="button"
+            onClick={handleCopyPreviousYear}
+            className="inline-flex items-center justify-center gap-sm px-md py-md rounded border border-light-line dark:border-dark-line bg-light-surface dark:bg-dark-surface text-light-ink dark:text-dark-ink hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle font-label text-label-sm"
+          >
+            Copiar de {selectedYear - 1}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowNewRoomForm((v) => !v)}
             className="inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-light-green dark:bg-dark-green text-light-on-green dark:text-dark-on-green hover:bg-light-accent dark:hover:bg-dark-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-focus dark:focus-visible:ring-dark-focus transition-colors duration-state-change ease-state-change"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
@@ -130,6 +203,50 @@ export default function HomePage() {
           </button>
         </div>
       </header>
+
+      {showNewRoomForm && (
+        <form
+          onSubmit={handleCreateRoom}
+          className="bg-light-surface dark:bg-dark-surface border border-light-line dark:border-dark-line rounded p-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-sm"
+        >
+          <input
+            type="text"
+            placeholder="Nome da turma"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            className="px-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-line dark:border-dark-line text-light-ink dark:text-dark-ink font-body text-body-sm"
+          />
+          <input
+            type="text"
+            placeholder="Local (ex: Sala 3)"
+            value={newLocation}
+            onChange={(e) => setNewLocation(e.target.value)}
+            className="px-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-line dark:border-dark-line text-light-ink dark:text-dark-ink font-body text-body-sm"
+          />
+          <input
+            type="text"
+            placeholder="Professor"
+            value={newTeacher}
+            onChange={(e) => setNewTeacher(e.target.value)}
+            className="px-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-line dark:border-dark-line text-light-ink dark:text-dark-ink font-body text-body-sm"
+          />
+          <select
+            aria-label="Faixa"
+            value={newGroup}
+            onChange={(e) => setNewGroup(e.target.value as RoomGroup)}
+            className="px-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-line dark:border-dark-line text-light-ink dark:text-dark-ink font-body text-body-sm"
+          >
+            <option value="adultos">{groupLabels.adultos}</option>
+            <option value="infantil">{groupLabels.infantil}</option>
+          </select>
+          <button
+            type="submit"
+            className="px-md py-sm rounded bg-light-green dark:bg-dark-green text-light-on-green dark:text-dark-on-green font-label text-label-sm"
+          >
+            Criar turma
+          </button>
+        </form>
+      )}
 
       <section aria-label="Resumo do domingo" className="grid grid-cols-1 md:grid-cols-3 gap-lg items-stretch">
         {summaryCards.map((c) => (

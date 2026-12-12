@@ -5,6 +5,8 @@ import RoomDetailPage from "@/app/(main)/rooms/[id]/page";
 import MembersPage from "@/app/(main)/members/page";
 import NewMemberPage from "@/app/(main)/members/new/page";
 import MemberDetailPage from "@/app/(main)/members/[id]/page";
+import StudentPage from "@/app/(main)/aluno/page";
+import GuardianPage from "@/app/(main)/responsavel/page";
 
 function ComingSoon() {
   return (
@@ -22,7 +24,7 @@ function NotFound() {
   );
 }
 
-/** Tela de cada padrão de rota. /chamadas, /escala e /relatorios ainda não têm tela (só item de menu). */
+/** Tela de cada padrão de rota. /chamadas, /escala e /relatorios ainda não aparecem no Web Component. */
 const screens: Record<RoutePattern, ComponentType> = {
   "/": HomePage,
   "/rooms/:id": RoomDetailPage,
@@ -32,6 +34,8 @@ const screens: Record<RoutePattern, ComponentType> = {
   "/chamadas": ComingSoon,
   "/escala": ComingSoon,
   "/relatorios": ComingSoon,
+  "/aluno": StudentPage,
+  "/responsavel": GuardianPage,
 };
 
 /** Renderiza a tela correspondente ao caminho atual do NavigationProvider. */

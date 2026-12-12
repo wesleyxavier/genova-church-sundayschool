@@ -12,6 +12,11 @@ import {
   recordRoomAttendance,
   registerPerson,
   attachLessonMaterial,
+  getStudentEnrolledRoom,
+  listStudentRoomMaterials,
+  setRoomYoutubeLink,
+  getRoomYoutubeLink,
+  calculateStudentAttendanceSummary,
   type SundaySchoolDomainState,
 } from "../../app/lib/sundayschool-domain";
 
@@ -352,6 +357,109 @@ describe("sundayschool-domain", () => {
       expect(res.state.materials).toHaveLength(1);
       expect(res.state.materials[0].title).toBe("Estudo Romanos 8");
       expect(res.state.materials[0].fileName).toBe("romanos-8.pdf");
+    });
+  });
+
+  describe("Visão Aluno: turma matriculada, materiais, YouTube e frequência", () => {
+    it("consulta a turma matriculada do aluno no ano", () => {
+      let state = createInitialDomainState();
+      state = createRoomForYear(state, {
+        year: 2026,
+        name: "Adultos — Romanos",
+        location: "Salão Principal",
+        group: "adultos",
+        teacher: "Prof. Marcos Lima",
+        enrolledStudents: ["Ana Silva", "João Cardoso"],
+      });
+
+      const room = getStudentEnrolledRoom(state, "Ana Silva", 2026);
+      expect(room).not.toBeNull();
+      expect(room?.name).toBe("Adultos — Romanos");
+      expect(getStudentEnrolledRoom(state, "Ana Silva", 2025)).toBeNull();
+      expect(getStudentEnrolledRoom(state, "Desconhecido", 2026)).toBeNull();
+    });
+
+    it("lista materiais publicados da turma ordenados da aula mais recente para a mais antiga", () => {
+      let state = createInitialDomainState();
+      const m1 = attachLessonMaterial(state, {
+        roomId: "1",
+        sundayDate: "2026-12-07",
+        title: "Romanos 7",
+        fileName: "romanos-7.pdf",
+        attachedBy: "Prof. Marcos Lima",
+      });
+      if (!m1.ok) throw new Error("Falha ao anexar m1");
+      state = m1.state;
+
+      const m2 = attachLessonMaterial(state, {
+        roomId: "1",
+        sundayDate: "2026-12-14",
+        title: "Romanos 8",
+        fileName: "romanos-8.pdf",
+        attachedBy: "Prof. Marcos Lima",
+      });
+      if (!m2.ok) throw new Error("Falha ao anexar m2");
+      state = m2.state;
+
+      const list = listStudentRoomMaterials(state, "1");
+      expect(list).toHaveLength(2);
+      expect(list[0].title).toBe("Romanos 8");
+      expect(list[1].title).toBe("Romanos 7");
+    });
+
+    it("registra e consulta o link da aula ao vivo ou anterior no YouTube para a turma", () => {
+      let state = createInitialDomainState();
+      state = setRoomYoutubeLink(state, {
+        roomId: "1",
+        sundayDate: "2026-12-14",
+        url: "https://www.youtube.com/watch?v=ebd-romanos-8",
+        title: "Aula ao vivo: Romanos 8",
+        isLive: true,
+      });
+
+      const link = getRoomYoutubeLink(state, "1");
+      expect(link).not.toBeNull();
+      expect(link?.url).toBe("https://www.youtube.com/watch?v=ebd-romanos-8");
+      expect(link?.isLive).toBe(true);
+    });
+
+    it("calcula a própria frequência do aluno na turma", () => {
+      let state = createInitialDomainState();
+      state = createRoomForYear(state, {
+        year: 2026,
+        name: "Adultos — Romanos",
+        location: "Salão Principal",
+        group: "adultos",
+        teacher: "Prof. Marcos Lima",
+        enrolledStudents: ["Ana Silva", "João Cardoso"],
+      });
+      const roomId = state.rooms[0].id;
+
+      const r1 = recordRoomAttendance(state, {
+        sundayDate: "2026-12-07",
+        roomId,
+        presentStudents: ["Ana Silva", "João Cardoso"],
+        visitors: 0,
+        source: "Chamada pelo celular",
+      });
+      if (!r1.ok) throw new Error("Falha r1");
+      state = r1.state;
+
+      const r2 = recordRoomAttendance(state, {
+        sundayDate: "2026-12-14",
+        roomId,
+        presentStudents: ["João Cardoso"],
+        visitors: 0,
+        source: "Chamada pelo celular",
+      });
+      if (!r2.ok) throw new Error("Falha r2");
+      state = r2.state;
+
+      const summary = calculateStudentAttendanceSummary(state, "Ana Silva", roomId);
+      expect(summary.totalClasses).toBe(2);
+      expect(summary.presentCount).toBe(1);
+      expect(summary.absentCount).toBe(1);
+      expect(summary.attendanceRate).toBe(50);
     });
   });
 });

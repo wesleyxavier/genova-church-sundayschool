@@ -43,6 +43,7 @@ export interface AttendanceRecord {
   enrolled: number;
   visitors: number;
   source: AttendanceSource;
+  presentStudents?: string[];
 }
 
 export interface DomainException {
@@ -72,6 +73,14 @@ export interface LessonMaterial {
   attachedAt: string;
 }
 
+export interface YoutubeLessonLink {
+  roomId: string;
+  sundayDate: string;
+  url: string;
+  title: string;
+  isLive: boolean;
+}
+
 export interface SundaySchoolDomainState {
   rooms: DomainRoom[];
   schedules: Record<string, SundayScheduleBlock[]>;
@@ -81,6 +90,7 @@ export interface SundaySchoolDomainState {
   exceptions: DomainException[];
   people: PersonRecord[];
   materials: LessonMaterial[];
+  youtubeLinks?: Record<string, YoutubeLessonLink>;
 }
 
 export const DEFAULT_SUNDAY_SCHEDULE: SundayScheduleBlock[] = [
@@ -101,6 +111,7 @@ export function createInitialDomainState(
     exceptions: overrides?.exceptions ?? [],
     people: overrides?.people ?? [],
     materials: overrides?.materials ?? [],
+    youtubeLinks: overrides?.youtubeLinks ?? {},
   };
 }
 
@@ -506,6 +517,7 @@ export function recordRoomAttendance(
     enrolled: room.enrolledStudents.length,
     visitors: visitorsCount,
     source: input.source ?? "Chamada pelo celular",
+    presentStudents: [...input.presentStudents],
   };
 
   const existingIndex = state.attendanceRecords.findIndex(
@@ -628,4 +640,87 @@ export function saveDomainState(state: SundaySchoolDomainState): void {
   } catch {
     // ignore storage quota errors in MVP
   }
+}
+
+export function getStudentEnrolledRoom(
+  state: SundaySchoolDomainState,
+  studentName: string,
+  year: number
+): DomainRoom | null {
+  const normalized = studentName.trim().toLowerCase();
+  if (!normalized) return null;
+  return (
+    state.rooms.find(
+      (r) =>
+        r.year === year &&
+        r.enrolledStudents.some((s) => s.trim().toLowerCase() === normalized)
+    ) ?? null
+  );
+}
+
+export function listStudentRoomMaterials(
+  state: SundaySchoolDomainState,
+  roomId: string
+): LessonMaterial[] {
+  return state.materials
+    .filter((m) => m.roomId === roomId)
+    .sort((a, b) => b.sundayDate.localeCompare(a.sundayDate));
+}
+
+export function setRoomYoutubeLink(
+  state: SundaySchoolDomainState,
+  input: YoutubeLessonLink
+): SundaySchoolDomainState {
+  return {
+    ...state,
+    youtubeLinks: {
+      ...(state.youtubeLinks ?? {}),
+      [input.roomId]: { ...input },
+    },
+  };
+}
+
+export function getRoomYoutubeLink(
+  state: SundaySchoolDomainState,
+  roomId: string
+): YoutubeLessonLink | null {
+  return state.youtubeLinks?.[roomId] ?? null;
+}
+
+export interface StudentAttendanceSummary {
+  totalClasses: number;
+  presentCount: number;
+  absentCount: number;
+  attendanceRate: number;
+}
+
+export function calculateStudentAttendanceSummary(
+  state: SundaySchoolDomainState,
+  studentName: string,
+  roomId: string
+): StudentAttendanceSummary {
+  const normalized = studentName.trim().toLowerCase();
+  const roomRecords = state.attendanceRecords.filter((r) => r.roomId === roomId);
+  const totalClasses = roomRecords.length;
+  if (totalClasses === 0 || !normalized) {
+    return {
+      totalClasses: 0,
+      presentCount: 0,
+      absentCount: 0,
+      attendanceRate: 0,
+    };
+  }
+
+  const presentCount = roomRecords.filter((r) =>
+    (r.presentStudents ?? []).some((s) => s.trim().toLowerCase() === normalized)
+  ).length;
+  const absentCount = totalClasses - presentCount;
+  const attendanceRate = Math.round((presentCount / totalClasses) * 100);
+
+  return {
+    totalClasses,
+    presentCount,
+    absentCount,
+    attendanceRate,
+  };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect, Suspense } from "react";
+import { useState, useTransition, Suspense } from "react";
 import { useParams, useRouter } from "@/app/lib/navigation";
 import { validateForm, FormErrors } from "@/app/lib/validators";
 import { formatPhone, formatCPF, formatCEP } from "@/app/lib/masks";
@@ -11,7 +11,27 @@ const BRAZILIAN_STATES = [
 ];
 
 // Mock member data for demonstration
-const MOCK_MEMBERS: Record<string, any> = {
+interface MockMember {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  cpf: string;
+  birthDate: string;
+  gender: string;
+  cep: string;
+  street: string;
+  number: string;
+  complement: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+  joinDate: string;
+  status: string;
+  observations: string;
+}
+
+const MOCK_MEMBERS: Record<string, MockMember> = {
   "1": {
     id: "1",
     name: "Maria Silva",
@@ -57,57 +77,28 @@ function MemberDetailContent() {
   const router = useRouter();
   const memberId = params.id as string;
   const [isPending, startTransition] = useTransition();
-  const [member, setMember] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const member: MockMember | undefined = MOCK_MEMBERS[memberId];
   const [showSuccess, setShowSuccess] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
   // Form state
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [cpf, setCpf] = useState("");
-  const [birthDate, setBirthDate] = useState("");
-  const [gender, setGender] = useState("");
-  const [cep, setCep] = useState("");
-  const [street, setStreet] = useState("");
-  const [number, setNumber] = useState("");
-  const [complement, setComplement] = useState("");
-  const [neighborhood, setNeighborhood] = useState("");
-  const [city, setCity] = useState("");
-  const [state, setState] = useState("");
-  const [joinDate, setJoinDate] = useState("");
-  const [status, setStatus] = useState("Ativo");
-  const [observations, setObservations] = useState("");
-
-  // Load member data
-  useEffect(() => {
-    const memberData = MOCK_MEMBERS[memberId];
-    if (!memberData) {
-      setLoading(false);
-      return;
-    }
-
-    setMember(memberData);
-    setName(memberData.name || "");
-    setEmail(memberData.email || "");
-    setPhone(memberData.phone || "");
-    setCpf(memberData.cpf || "");
-    setBirthDate(memberData.birthDate || "");
-    setGender(memberData.gender || "");
-    setCep(memberData.cep || "");
-    setStreet(memberData.street || "");
-    setNumber(memberData.number || "");
-    setComplement(memberData.complement || "");
-    setNeighborhood(memberData.neighborhood || "");
-    setCity(memberData.city || "");
-    setState(memberData.state || "");
-    setJoinDate(memberData.joinDate || "");
-    setStatus(memberData.status || "Ativo");
-    setObservations(memberData.observations || "");
-    setLoading(false);
-  }, [memberId]);
+  const [name, setName] = useState(member?.name ?? "");
+  const [email, setEmail] = useState(member?.email ?? "");
+  const [phone, setPhone] = useState(member?.phone ?? "");
+  const [cpf, setCpf] = useState(member?.cpf ?? "");
+  const [birthDate, setBirthDate] = useState(member?.birthDate ?? "");
+  const [gender, setGender] = useState(member?.gender ?? "");
+  const [cep, setCep] = useState(member?.cep ?? "");
+  const [street, setStreet] = useState(member?.street ?? "");
+  const [number, setNumber] = useState(member?.number ?? "");
+  const [complement, setComplement] = useState(member?.complement ?? "");
+  const [neighborhood, setNeighborhood] = useState(member?.neighborhood ?? "");
+  const [city, setCity] = useState(member?.city ?? "");
+  const [state, setState] = useState(member?.state ?? "");
+  const [joinDate, setJoinDate] = useState(member?.joinDate ?? "");
+  const [status, setStatus] = useState(member?.status ?? "Ativo");
+  const [observations, setObservations] = useState(member?.observations ?? "");
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setPhone(formatPhone(e.target.value));
@@ -142,16 +133,6 @@ function MemberDetailContent() {
   };
 
   const hasErrors = Object.keys(errors).length > 0;
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <p className="font-body text-body-md text-light-muted dark:text-dark-muted">
-          Carregando...
-        </p>
-      </div>
-    );
-  }
 
   if (!member) {
     return (

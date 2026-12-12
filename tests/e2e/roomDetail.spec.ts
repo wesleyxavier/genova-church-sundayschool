@@ -14,7 +14,7 @@ test.describe('Tela da sala', () => {
     await page.goto('/rooms/1');
     await expect(page.getByRole('heading', { name: 'Chamadas registradas' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Alunos na lista de chamada' })).toBeVisible();
-    await expect(page.getByText('Adriana Barbosa')).toBeVisible();
+    await expect(page.getByRole('paragraph').filter({ hasText: 'Adriana Barbosa' })).toBeVisible();
   });
 
   test('imprimir lista mostra aviso', async ({ page }) => {

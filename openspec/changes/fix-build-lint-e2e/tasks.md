@@ -13,4 +13,4 @@
 
 ## 3. Integração
 - [x] 3.1 Commit e merge em `develop` (autorizado pelo usuário)
-- [ ] 3.2 Abrir PR: bloqueado, o repositório não tem remote
+- [x] 3.2 Abrir PR para `develop`

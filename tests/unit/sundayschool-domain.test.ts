@@ -8,6 +8,10 @@ import {
   publishSchedule,
   consolidateAttendanceReport,
   consolidateExceptionsReport,
+  swapScheduleAssignment,
+  recordRoomAttendance,
+  registerPerson,
+  attachLessonMaterial,
   type SundaySchoolDomainState,
 } from "../../app/lib/sundayschool-domain";
 
@@ -181,6 +185,173 @@ describe("sundayschool-domain", () => {
       expect(report.total).toBe(2);
       expect(report.swaps).toBe(1);
       expect(report.noClassSundays).toBe(1);
+    });
+  });
+
+  describe("Visão Professor: troca de escala com regra de 1 minuto", () => {
+    it("permite professor trocar escala até 1 minuto antes do início do momento", () => {
+      let state = createInitialDomainState();
+      state = setSundaySchedule(state, "2026-12-14", [
+        { moment: "Aulas", startTime: "09:15", endTime: "10:00" },
+      ]);
+      const assigned = assignScheduleSlot(state, {
+        sundayDate: "2026-12-14",
+        moment: "Aulas",
+        kind: "professor",
+        targetName: "Adultos — Romanos",
+        personName: "Prof. Marcos Lima",
+      });
+      if (!assigned.ok) throw new Error("unexpected");
+      const assignmentId = assigned.state.assignments[0].id;
+
+      const twoMinutesBefore = new Date("2026-12-14T09:13:00");
+      const swapped = swapScheduleAssignment(assigned.state, {
+        assignmentId,
+        newPersonName: "Prof. Daniel Costa",
+        actorRole: "professor",
+        now: twoMinutesBefore,
+      });
+
+      expect(swapped.ok).toBe(true);
+      if (!swapped.ok) return;
+      expect(swapped.state.assignments[0].personName).toBe("Prof. Daniel Costa");
+      expect(swapped.state.exceptions).toHaveLength(1);
+      expect(swapped.state.exceptions[0].type).toBe("troca");
+    });
+
+    it("bloqueia professor de trocar escala com menos de 1 minuto para o início", () => {
+      let state = createInitialDomainState();
+      state = setSundaySchedule(state, "2026-12-14", [
+        { moment: "Aulas", startTime: "09:15", endTime: "10:00" },
+      ]);
+      const assigned = assignScheduleSlot(state, {
+        sundayDate: "2026-12-14",
+        moment: "Aulas",
+        kind: "professor",
+        targetName: "Adultos — Romanos",
+        personName: "Prof. Marcos Lima",
+      });
+      if (!assigned.ok) throw new Error("unexpected");
+      const assignmentId = assigned.state.assignments[0].id;
+
+      const thirtySecondsBefore = new Date("2026-12-14T09:14:30");
+      const swapped = swapScheduleAssignment(assigned.state, {
+        assignmentId,
+        newPersonName: "Prof. Daniel Costa",
+        actorRole: "professor",
+        now: thirtySecondsBefore,
+      });
+
+      expect(swapped.ok).toBe(false);
+      if (!swapped.ok) {
+        expect(swapped.error).toContain("1 minuto");
+      }
+    });
+
+    it("permite administrador trocar escala mesmo após o prazo de 1 minuto", () => {
+      let state = createInitialDomainState();
+      state = setSundaySchedule(state, "2026-12-14", [
+        { moment: "Aulas", startTime: "09:15", endTime: "10:00" },
+      ]);
+      const assigned = assignScheduleSlot(state, {
+        sundayDate: "2026-12-14",
+        moment: "Aulas",
+        kind: "professor",
+        targetName: "Adultos — Romanos",
+        personName: "Prof. Marcos Lima",
+      });
+      if (!assigned.ok) throw new Error("unexpected");
+      const assignmentId = assigned.state.assignments[0].id;
+
+      const afterStart = new Date("2026-12-14T09:20:00");
+      const swapped = swapScheduleAssignment(assigned.state, {
+        assignmentId,
+        newPersonName: "Prof. Daniel Costa",
+        actorRole: "admin",
+        now: afterStart,
+      });
+
+      expect(swapped.ok).toBe(true);
+    });
+  });
+
+  describe("Visão Professor: chamada, cadastro unificado e material da aula", () => {
+    it("registra presença dos alunos matriculados e visitantes na sala", () => {
+      let state = createInitialDomainState();
+      state = createRoomForYear(state, {
+        year: 2026,
+        name: "Adultos — Romanos",
+        location: "Salão Principal",
+        group: "adultos",
+        teacher: "Prof. Marcos Lima",
+        enrolledStudents: ["Ana Silva", "João Cardoso", "Maria Oliveira"],
+      });
+      const roomId = state.rooms[0].id;
+
+      const res = recordRoomAttendance(state, {
+        sundayDate: "2026-12-14",
+        roomId,
+        presentStudents: ["Ana Silva", "João Cardoso"],
+        visitors: 1,
+      });
+
+      expect(res.ok).toBe(true);
+      if (!res.ok) return;
+      expect(res.state.rooms[0].present).toBe(2);
+      expect(res.state.rooms[0].visitors).toBe(1);
+      expect(res.state.attendanceRecords).toHaveLength(1);
+      expect(res.state.attendanceRecords[0].present).toBe(2);
+      expect(res.state.attendanceRecords[0].enrolled).toBe(3);
+    });
+
+    it("cadastra membro e não-membro (visitante) no CRUD unificado", () => {
+      let state = createInitialDomainState();
+      state = createRoomForYear(state, {
+        year: 2026,
+        name: "Adultos — Romanos",
+        location: "Salão Principal",
+        group: "adultos",
+        teacher: "Prof. Marcos Lima",
+      });
+      const roomId = state.rooms[0].id;
+
+      const res1 = registerPerson(state, {
+        name: "Lucas Ferreira",
+        kind: "nao_membro",
+        phone: "11999990000",
+        roomId,
+      });
+      expect(res1.ok).toBe(true);
+      if (!res1.ok) return;
+
+      const res2 = registerPerson(res1.state, {
+        name: "Beatriz Santos",
+        kind: "membro",
+        roomId,
+      });
+      expect(res2.ok).toBe(true);
+      if (!res2.ok) return;
+
+      expect(res2.state.people).toHaveLength(2);
+      expect(res2.state.rooms[0].enrolledStudents).toContain("Beatriz Santos");
+      expect(res2.state.rooms[0].visitors).toBe(1);
+    });
+
+    it("anexa material da aula à sala", () => {
+      const state = createInitialDomainState();
+      const res = attachLessonMaterial(state, {
+        roomId: "1",
+        sundayDate: "2026-12-14",
+        title: "Estudo Romanos 8",
+        fileName: "romanos-8.pdf",
+        attachedBy: "Prof. Marcos Lima",
+      });
+
+      expect(res.ok).toBe(true);
+      if (!res.ok) return;
+      expect(res.state.materials).toHaveLength(1);
+      expect(res.state.materials[0].title).toBe("Estudo Romanos 8");
+      expect(res.state.materials[0].fileName).toBe("romanos-8.pdf");
     });
   });
 });

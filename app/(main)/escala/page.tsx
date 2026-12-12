@@ -8,6 +8,7 @@ import {
   publishSchedule,
   saveDomainState,
   setSundaySchedule,
+  swapScheduleAssignment,
   type AssignmentKind,
   type SundayMoment,
   type SundaySchoolDomainState,
@@ -22,6 +23,8 @@ export default function EscalaPage() {
   const [kind, setKind] = useState<AssignmentKind>("professor");
   const [targetName, setTargetName] = useState("");
   const [personName, setPersonName] = useState("");
+  const [swapId, setSwapId] = useState<string | null>(null);
+  const [swapPerson, setSwapPerson] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -72,6 +75,25 @@ export default function EscalaPage() {
     updateState(publishSchedule(state, sundayDate));
     setError(null);
     setFeedback(`Escala de ${sundayDate} publicada com sucesso.`);
+  }
+
+  function handleSwap(assignmentId: string) {
+    if (!state) return;
+    const res = swapScheduleAssignment(state, {
+      assignmentId,
+      newPersonName: swapPerson,
+      actorRole: "professor",
+    });
+    if (!res.ok) {
+      setError(res.error);
+      setFeedback(null);
+      return;
+    }
+    updateState(res.state);
+    setSwapId(null);
+    setSwapPerson("");
+    setError(null);
+    setFeedback("Troca de escala realizada com sucesso.");
   }
 
   return (
@@ -193,18 +215,52 @@ export default function EscalaPage() {
             </p>
           ) : (
             assignments.map((a) => (
-              <div key={a.id} className="flex items-center justify-between p-sm rounded bg-light-surface-subtle dark:bg-dark-surface-subtle">
-                <div className="flex items-center gap-sm">
-                  <span className="font-label text-label-sm px-sm py-xs rounded-full bg-light-info-bg dark:bg-dark-info-bg text-light-on-info-bg dark:text-dark-on-info-bg">
-                    {a.moment}
-                  </span>
-                  <span className="font-body text-body-sm text-light-ink dark:text-dark-ink">
-                    <strong>{a.targetName}</strong> · {a.personName}
-                  </span>
+              <div key={a.id} className="flex flex-col gap-sm p-sm rounded bg-light-surface-subtle dark:bg-dark-surface-subtle">
+                <div className="flex items-center justify-between gap-sm">
+                  <div className="flex items-center gap-sm">
+                    <span className="font-label text-label-sm px-sm py-xs rounded-full bg-light-info-bg dark:bg-dark-info-bg text-light-on-info-bg dark:text-dark-on-info-bg">
+                      {a.moment}
+                    </span>
+                    <span className="font-body text-body-sm text-light-ink dark:text-dark-ink">
+                      <strong>{a.targetName}</strong> · {a.personName}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-sm">
+                    <span className="font-label text-label-sm text-light-muted dark:text-dark-muted uppercase">
+                      {a.kind}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSwapId(swapId === a.id ? null : a.id);
+                        setSwapPerson("");
+                        setError(null);
+                      }}
+                      className="px-sm py-xs rounded border border-light-line dark:border-dark-line font-label text-label-sm text-light-ink dark:text-dark-ink"
+                    >
+                      Trocar escala
+                    </button>
+                  </div>
                 </div>
-                <span className="font-label text-label-sm text-light-muted dark:text-dark-muted uppercase">
-                  {a.kind}
-                </span>
+                {swapId === a.id && (
+                  <div className="flex flex-wrap items-center gap-sm pt-xs">
+                    <input
+                      type="text"
+                      aria-label="Novo professor ou responsável"
+                      placeholder="Nome do substituto"
+                      value={swapPerson}
+                      onChange={(e) => setSwapPerson(e.target.value)}
+                      className="px-md py-xs rounded bg-light-surface dark:bg-dark-surface border border-light-line dark:border-dark-line text-light-ink dark:text-dark-ink font-body text-body-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSwap(a.id)}
+                      className="px-md py-xs rounded bg-light-green dark:bg-dark-green text-light-on-green dark:text-dark-on-green font-label text-label-sm"
+                    >
+                      Confirmar troca
+                    </button>
+                  </div>
+                )}
               </div>
             ))
           )}

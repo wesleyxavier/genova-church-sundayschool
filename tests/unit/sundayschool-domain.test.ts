@@ -17,6 +17,10 @@ import {
   setRoomYoutubeLink,
   getRoomYoutubeLink,
   calculateStudentAttendanceSummary,
+  recordChildCheckIn,
+  recordChildCheckOut,
+  getChildCheckinForSunday,
+  getGuardianChildOverview,
   type SundaySchoolDomainState,
 } from "../../app/lib/sundayschool-domain";
 
@@ -460,6 +464,117 @@ describe("sundayschool-domain", () => {
       expect(summary.presentCount).toBe(1);
       expect(summary.absentCount).toBe(1);
       expect(summary.attendanceRate).toBe(50);
+    });
+  });
+
+  describe("Visão Responsável Legal: check-in/check-out infantil, materiais, YouTube e frequência", () => {
+    it("registra check-in e check-out da criança vinculada no domingo", () => {
+      let state = createInitialDomainState();
+      state = createRoomForYear(state, {
+        year: 2026,
+        name: "Infantil — Sementinhas",
+        location: "Sala 2",
+        group: "infantil",
+        teacher: "Tia Débora",
+        enrolledStudents: ["Lucas Oliveira"],
+      });
+      const roomId = state.rooms[0].id;
+
+      const checkIn = recordChildCheckIn(state, {
+        sundayDate: "2026-12-14",
+        roomId,
+        childName: "Lucas Oliveira",
+        guardianName: "Mariana Oliveira",
+        now: new Date("2026-12-14T09:05:00.000Z"),
+      });
+      expect(checkIn.ok).toBe(true);
+      if (!checkIn.ok) return;
+      state = checkIn.state;
+
+      const active = getChildCheckinForSunday(state, "Lucas Oliveira", "2026-12-14");
+      expect(active).not.toBeNull();
+      expect(active?.checkedInAt).toBe("2026-12-14T09:05:00.000Z");
+      expect(active?.checkedOutAt).toBeUndefined();
+
+      const checkOut = recordChildCheckOut(state, {
+        sundayDate: "2026-12-14",
+        childName: "Lucas Oliveira",
+        guardianName: "Mariana Oliveira",
+        now: new Date("2026-12-14T10:35:00.000Z"),
+      });
+      expect(checkOut.ok).toBe(true);
+      if (!checkOut.ok) return;
+      state = checkOut.state;
+
+      const finished = getChildCheckinForSunday(state, "Lucas Oliveira", "2026-12-14");
+      expect(finished?.checkedOutAt).toBe("2026-12-14T10:35:00.000Z");
+    });
+
+    it("retorna a visão completa do responsável legal com turma, check-in, materiais, YouTube e frequência", () => {
+      let state = createInitialDomainState();
+      state = createRoomForYear(state, {
+        year: 2026,
+        name: "Infantil — Sementinhas",
+        location: "Sala 2",
+        group: "infantil",
+        teacher: "Tia Débora",
+        enrolledStudents: ["Lucas Oliveira"],
+      });
+      const roomId = state.rooms[0].id;
+
+      const m1 = attachLessonMaterial(state, {
+        roomId,
+        sundayDate: "2026-12-14",
+        title: "A Arca de Noé",
+        fileName: "arca-de-noe.pdf",
+        attachedBy: "Tia Débora",
+      });
+      if (!m1.ok) throw new Error("Falha ao anexar material");
+      state = m1.state;
+
+      state = setRoomYoutubeLink(state, {
+        roomId,
+        sundayDate: "2026-12-14",
+        url: "https://www.youtube.com/watch?v=ebd-infantil-noe",
+        title: "História Bíblica: A Arca de Noé",
+        isLive: true,
+      });
+
+      const r1 = recordRoomAttendance(state, {
+        sundayDate: "2026-12-07",
+        roomId,
+        presentStudents: ["Lucas Oliveira"],
+        visitors: 0,
+        source: "Chamada pelo celular",
+      });
+      if (!r1.ok) throw new Error("Falha r1");
+      state = r1.state;
+
+      const checkIn = recordChildCheckIn(state, {
+        sundayDate: "2026-12-14",
+        roomId,
+        childName: "Lucas Oliveira",
+        guardianName: "Mariana Oliveira",
+        now: new Date("2026-12-14T09:05:00.000Z"),
+      });
+      if (!checkIn.ok) throw new Error("Falha checkIn");
+      state = checkIn.state;
+
+      const overview = getGuardianChildOverview(state, {
+        guardianName: "Mariana Oliveira",
+        childName: "Lucas Oliveira",
+        year: 2026,
+        sundayDate: "2026-12-14",
+      });
+
+      expect(overview.room?.name).toBe("Infantil — Sementinhas");
+      expect(overview.checkin?.checkedInAt).toBe("2026-12-14T09:05:00.000Z");
+      expect(overview.materials).toHaveLength(1);
+      expect(overview.materials[0].title).toBe("A Arca de Noé");
+      expect(overview.youtubeLink?.url).toBe("https://www.youtube.com/watch?v=ebd-infantil-noe");
+      expect(overview.attendance.totalClasses).toBe(1);
+      expect(overview.attendance.presentCount).toBe(1);
+      expect(overview.attendance.attendanceRate).toBe(100);
     });
   });
 });

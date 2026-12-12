@@ -91,6 +91,7 @@ export interface SundaySchoolDomainState {
   people: PersonRecord[];
   materials: LessonMaterial[];
   youtubeLinks?: Record<string, YoutubeLessonLink>;
+  childCheckins?: ChildCheckinRecord[];
 }
 
 export const DEFAULT_SUNDAY_SCHEDULE: SundayScheduleBlock[] = [
@@ -112,6 +113,7 @@ export function createInitialDomainState(
     people: overrides?.people ?? [],
     materials: overrides?.materials ?? [],
     youtubeLinks: overrides?.youtubeLinks ?? {},
+    childCheckins: overrides?.childCheckins ?? [],
   };
 }
 
@@ -722,5 +724,154 @@ export function calculateStudentAttendanceSummary(
     presentCount,
     absentCount,
     attendanceRate,
+  };
+}
+
+export interface ChildCheckinRecord {
+  id: string;
+  sundayDate: string;
+  roomId: string;
+  childName: string;
+  guardianName: string;
+  checkedInAt: string;
+  checkedOutAt?: string;
+}
+
+export interface RecordChildCheckInInput {
+  sundayDate: string;
+  roomId: string;
+  childName: string;
+  guardianName: string;
+  now?: Date;
+}
+
+export type ChildCheckinResult =
+  | { ok: true; record: ChildCheckinRecord; state: SundaySchoolDomainState }
+  | { ok: false; error: string };
+
+export function recordChildCheckIn(
+  state: SundaySchoolDomainState,
+  input: RecordChildCheckInInput
+): ChildCheckinResult {
+  const childName = input.childName.trim();
+  const guardianName = input.guardianName.trim();
+  if (!childName || !guardianName) {
+    return { ok: false, error: "Informe o nome da criança e do responsável." };
+  }
+
+  const existing = (state.childCheckins ?? []).find(
+    (c) =>
+      c.sundayDate === input.sundayDate &&
+      c.childName.trim().toLowerCase() === childName.toLowerCase() &&
+      !c.checkedOutAt
+  );
+  if (existing) {
+    return { ok: false, error: "A criança já possui check-in ativo neste domingo." };
+  }
+
+  const record: ChildCheckinRecord = {
+    id: nextId("checkin"),
+    sundayDate: input.sundayDate,
+    roomId: input.roomId,
+    childName,
+    guardianName,
+    checkedInAt: (input.now ?? new Date()).toISOString(),
+  };
+
+  return {
+    ok: true,
+    record,
+    state: {
+      ...state,
+      childCheckins: [...(state.childCheckins ?? []), record],
+    },
+  };
+}
+
+export interface RecordChildCheckOutInput {
+  sundayDate: string;
+  childName: string;
+  guardianName: string;
+  now?: Date;
+}
+
+export function recordChildCheckOut(
+  state: SundaySchoolDomainState,
+  input: RecordChildCheckOutInput
+): ChildCheckinResult {
+  const childName = input.childName.trim().toLowerCase();
+  const list = state.childCheckins ?? [];
+  const idx = list.findIndex(
+    (c) =>
+      c.sundayDate === input.sundayDate &&
+      c.childName.trim().toLowerCase() === childName &&
+      !c.checkedOutAt
+  );
+
+  if (idx === -1) {
+    return { ok: false, error: "Nenhum check-in ativo encontrado para esta criança neste domingo." };
+  }
+
+  const updated: ChildCheckinRecord = {
+    ...list[idx],
+    checkedOutAt: (input.now ?? new Date()).toISOString(),
+  };
+
+  const nextList = [...list];
+  nextList[idx] = updated;
+
+  return {
+    ok: true,
+    record: updated,
+    state: {
+      ...state,
+      childCheckins: nextList,
+    },
+  };
+}
+
+export function getChildCheckinForSunday(
+  state: SundaySchoolDomainState,
+  childName: string,
+  sundayDate: string
+): ChildCheckinRecord | null {
+  const normalized = childName.trim().toLowerCase();
+  if (!normalized) return null;
+  const matches = (state.childCheckins ?? []).filter(
+    (c) => c.sundayDate === sundayDate && c.childName.trim().toLowerCase() === normalized
+  );
+  return matches.length > 0 ? matches[matches.length - 1] : null;
+}
+
+export interface GuardianChildOverview {
+  childName: string;
+  guardianName: string;
+  room: DomainRoom | null;
+  checkin: ChildCheckinRecord | null;
+  materials: LessonMaterial[];
+  youtubeLink: YoutubeLessonLink | null;
+  attendance: StudentAttendanceSummary;
+}
+
+export function getGuardianChildOverview(
+  state: SundaySchoolDomainState,
+  input: { guardianName: string; childName: string; year: number; sundayDate: string }
+): GuardianChildOverview {
+  const room = getStudentEnrolledRoom(state, input.childName, input.year);
+  const checkin = getChildCheckinForSunday(state, input.childName, input.sundayDate);
+  const materials = room ? listStudentRoomMaterials(state, room.id) : [];
+  const youtubeLink = room ? getRoomYoutubeLink(state, room.id) : null;
+  const attendance = room
+    ? calculateStudentAttendanceSummary(state, input.childName, room.id)
+    : { totalClasses: 0, presentCount: 0, absentCount: 0, attendanceRate: 0 };
+
+  return {
+    childName: input.childName.trim(),
+    guardianName: input.guardianName.trim(),
+    room,
+    checkin,
+    materials,
+    youtubeLink,
+    attendance,
   };
 }
